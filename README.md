@@ -10,6 +10,7 @@ A hands-on, multi-service learning repository for mastering **Apache Kafka** (KR
 - **`compose.yml`** — Apache Kafka (KRaft mode, no Zookeeper) + **Kafka UI** (`http://localhost:8085`).
 
 ## Documentation & Revision
+- **[Kafka Learning Roadmap](docs/LEARNING_ROADMAP.md)** — Module-by-module progress checklist (`[x]` completed vs `[ ]` upcoming).
 - **[Kafka Visual Architecture & Diagrams](docs/KAFKA_ARCHITECTURE.md)** — Mermaid diagrams (rendered natively by GitHub) explaining the Zomato/Order-System flow, partitions, consumer groups, and Dead Letter Topics.
 - **[Kafka Revision & Interview Guide](docs/KAFKA_REVISION_GUIDE.md)** — Complete quick-reference notes covering core concepts, Spring Kafka annotations, delivery guarantees, CLI commands, and interview Q&A.
 
