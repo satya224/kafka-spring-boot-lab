@@ -17,6 +17,7 @@ spring:
       properties:
         spring.json.use.type.headers: false
         spring.json.value.default.type: com.satya.kafka.notification.model.OrderEvent
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
 
 app:
   kafka:

@@ -185,6 +185,15 @@ spring:
 - **`Testcontainers` (`KafkaContainer`):** Runs a real Kafka broker inside Docker for 100% production parity (slower, requires Docker).
 - **Async Verification:** Never use `Thread.sleep()` (causes flaky tests). Use **`Awaitility`**, **`CountDownLatch`**, or Mockito **`verify(..., timeout(...))`** to assert asynchronous consumer/DLT execution.
 
+**Q17. `RangeAssignor` (Eager) vs `CooperativeStickyAssignor` (Incremental) during Rebalancing?**
+- **`RangeAssignor` (Eager Rebalance):** Stops the world—revokes *all* partitions from *all* consumers in the group, pauses consumption, and reassigns from scratch. Causes latency/lag spikes.
+- **`CooperativeStickyAssignor` (Incremental Cooperative Rebalance):** Keeps healthy partitions running without pause and only revokes/moves the specific partition(s) needed to balance the new or remaining instances.
+
+**Q18. What causes `CommitFailedException` & "Zombie Consumer" duplicates (`max.poll.interval.ms` vs `max.poll.records`)?**
+- Heartbeat (`heartbeat.interval.ms`, 3s) runs on a background thread, while `@KafkaListener` runs on the main poll thread. If a batch takes longer than `max.poll.interval.ms` (default 5 mins) before calling the next `poll()`, Kafka kicks the consumer out and triggers a rebalance.
+- When the slow consumer finishes later and tries to `ack`, Kafka throws **`CommitFailedException`**. Meanwhile, the new consumer already picked up that offset—causing a **Zombie Consumer** duplicate!
+- **Fix:** Lower **`max.poll.records`** (e.g., `500` → `50`) rather than blindly raising `max.poll.interval.ms` (which delays real hang detection), enforce strict HTTP/DB timeouts, and protect non-idempotent side effects (OTP/Email/DB) with DB unique constraints or Redis `SETNX`.
+
 ---
 
 ## 7. Quick CLI Reference (Docker Kafka)

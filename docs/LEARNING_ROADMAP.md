@@ -23,9 +23,9 @@ Track our hands-on progress from Kafka fundamentals to production-grade event-dr
 
 ## Phase 2: Production Patterns & Advanced Kafka
 
-- [ ] **Module 6 — Consumer Group Scaling & Rebalancing**
+- [x] **Module 6 — Consumer Group Scaling & Rebalancing**
   - `spring.kafka.listener.concurrency: 3` configured in `analytics-service` (3 threads in 1 JVM for 3 partitions)
-  - Running multiple instances (`8081` & `8082`) and observing live partition rebalancing (`CooperativeStickyAssignor`)
+  - `CooperativeStickyAssignor` configured in `notification-service` for incremental rebalancing across multiple instances (`8081` & `8082`)
 - [ ] **Module 7 — Transactional Outbox Pattern & Exactly-Once Semantics (EOS)**
   - Solving the DB + Kafka dual-write problem atomically (`outbox` table / Debezium CDC / Kafka Transactions)
 - [ ] **Module 8 — Kafka Streams (Real-Time Stream Processing)**
