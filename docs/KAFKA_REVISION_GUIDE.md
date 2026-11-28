@@ -149,6 +149,37 @@ spring:
 - Raw Kafka's `enable-auto-commit: true` commits offsets on a background timer (default 5s) regardless of whether processing succeeded—causing **data loss** if the app crashes mid-batch.
 - **Production Standard:** Set `enable-auto-commit: false`, use `AckMode.MANUAL_IMMEDIATE` (for critical services) or `AckMode.BATCH` (for high-throughput logs), call `ack.acknowledge()` *after* DB/business logic succeeds, and always pair it with an **Idempotent Consumer** (e.g., `orderId:status` deduplication key in Redis/DB).
 
+**Q10. What happens if you skip a duplicate in `AckMode.MANUAL_IMMEDIATE` without calling `ack.acknowledge()`?**
+- If it is the latest record on that partition, `CURRENT-OFFSET` never advances (`LAG >= 1`). On app restart or rebalance, Kafka redelivers that same uncommitted offset again. Always call `ack.acknowledge()` even when skipping a duplicate.
+
+**Q11. Why can't we use an in-memory `ConcurrentHashMap` for Idempotency in production?**
+- **Restarts:** JVM memory is wiped on deployment/restart.
+- **Multi-Instance Scaling:** Pod A and Pod B don't share local RAM, so a rebalance to Pod B causes duplicate processing.
+- **OOM Risk:** Unbounded keys eventually cause `OutOfMemoryError`.
+- **Production Solutions:** Use a `processed_events` table with a `UNIQUE` constraint in your existing DB (PostgreSQL/MySQL), or **Redis (`SETNX` + TTL)** for stateless services.
+
+**Q12. Why would only ONE partition (e.g., Partition 1) have `LAG = 4900` while others have `LAG = 0`?**
+- Remember: $\text{LAG} = \text{LOG-END-OFFSET (Producer speed)} - \text{CURRENT-OFFSET (Consumer speed)}$.
+- **Hot Key / Data Skew:** Too many events share the same key (e.g., `key = "MUMBAI"`), routing all traffic to Partition 1, where only **one** consumer per group can read it.
+- **Blocking Retry Stuck:** A poison-pill message at `offset 100` keeps failing and blocks `CURRENT-OFFSET` while the producer keeps writing up to `5000`.
+- **Slow/Hung Consumer Instance:** High CPU, GC pauses, or slow DB calls on the consumer assigned to Partition 1.
+
+**Q13. What is the danger of handing off a Kafka message to `@Async` / `CompletableFuture` and immediately calling `ack.acknowledge()`?**
+- **Silent Data Loss:** The offset is committed *before* background processing finishes. If the async task throws an exception or the pod shuts down (`SIGTERM`), Kafka will never redeliver the lost message.
+
+**Q14. How does `@KafkaListener(concurrency = "N")` work with multiple ECS/Kubernetes containers?**
+- By default (`concurrency = 1`), one Spring Boot instance runs 1 consumer thread for a listener. Setting `concurrency = 3` (or `spring.kafka.listener.concurrency: 3`) spawns 3 `KafkaConsumer` threads inside the **same JVM**, each assigned its own partition(s).
+- **Scaling Formula:** $\text{Total Consumer Threads} = \text{Containers/Pods} \times \text{concurrency}$.
+  - Example: For **6 partitions**, `3 containers × concurrency 2 = 6 active threads`. Any threads/containers beyond the partition count (e.g., 9 threads for 6 partitions) sit **idle** (acting only as hot standbys).
+- **Thread-Safety:** Because concurrent threads share the same JVM, any shared in-memory state must be thread-safe (`AtomicInteger`, `ConcurrentHashMap`, etc.).
+
+**Q15. How do companies auto-scale Kafka consumers in production (ECS / Kubernetes) if max threads = partitions?**
+- **Over-Partition Ahead of Time:** Create topics with enough partitions for peak load (e.g., 12, 24, or 32 partitions) even if normal traffic only needs 2 containers.
+- **`concurrency` vs More Containers:**
+  - Use higher `concurrency` inside fewer containers for **I/O-bound** work (DB, REST APIs, Redis) to save container/connection-pool overhead.
+  - Scale out more **containers/pods** for **CPU/memory-heavy** work (PDFs, ML, heavy transforms), always keeping `min >= 2` containers for High Availability.
+- **Scale on Consumer Lag, not CPU:** Use **KEDA** (Kubernetes) or **AWS CloudWatch Consumer Lag alarms** (ECS) to scale containers between `min=2` and `max = partitions / concurrency`.
+
 ---
 
 ## 7. Quick CLI Reference (Docker Kafka)
