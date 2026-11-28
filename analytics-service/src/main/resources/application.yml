@@ -17,6 +17,8 @@ spring:
         spring.json.value.default.type: com.satya.kafka.analytics.model.OrderEvent
     listener:
       ack-mode: manual_immediate
+      # Spawns 3 KafkaConsumer threads in this JVM (1 per partition of orders.created)
+      concurrency: 3
 
 app:
   kafka:
