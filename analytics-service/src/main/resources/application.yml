@@ -9,11 +9,14 @@ spring:
     consumer:
       group-id: analytics-group
       auto-offset-reset: earliest
+      enable-auto-commit: false
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
         spring.json.use.type.headers: false
         spring.json.value.default.type: com.satya.kafka.analytics.model.OrderEvent
+    listener:
+      ack-mode: manual_immediate
 
 app:
   kafka:

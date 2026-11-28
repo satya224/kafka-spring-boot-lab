@@ -51,7 +51,10 @@ curl -X POST http://localhost:8080/api/orders \
   -H "Content-Type: application/json" \
   -d '{"customerName":"Satya","restaurantName":"Pizza Hub","item":"FAIL Pizza","amount":299.00}'
 ```
-Watch `notification-service` retry on `orders.created-retry-0` (2s) and `orders.created-retry-1` (4s), then route the failed event to `orders.created-dlt` (`@DltHandler`).
+Watch `notification-service` retry on `orders.created-retry-2000` (2s) and `orders.created-retry-4000` (4s), then route the failed event to `orders.created-dlt` (`@DltHandler`).
+
+### Test Idempotent Consumer & Manual Ack (Module 4)
+Send the **same** `orderId` and `status` twice (e.g. `POST /api/orders/ORD-1a2b3c4d/status?status=PREPARING` twice from Swagger UI). `analytics-service` uses `enable-auto-commit: false`, `AckMode.MANUAL_IMMEDIATE`, and `orderId:status` deduplication—so the 2nd identical event logs `[DUPLICATE SKIPPED]` and is not double-counted.
 
 ### Test Consumer Group Scaling (Optional)
 Run a 2nd `notification-service` instance on port `8082`:

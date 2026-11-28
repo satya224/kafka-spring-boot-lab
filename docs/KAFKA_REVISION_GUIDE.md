@@ -145,6 +145,10 @@ spring:
 **Q8. What is the main trade-off of Non-Blocking Retry Topics?**
 - **Per-key ordering can break during retries:** If `order-101 (CREATED)` fails and moves to `-retry-2000`, while `order-101 (PREPARING)` arrives on the main topic within those 2 seconds, `PREPARING` may be processed *before* `CREATED` succeeds on retry. Mitigate by checking entity state/version in the consumer or using Blocking Retry where strict order is mandatory.
 
+**Q9. Why disable `enable-auto-commit` and use `AckMode.MANUAL_IMMEDIATE`?**
+- Raw Kafka's `enable-auto-commit: true` commits offsets on a background timer (default 5s) regardless of whether processing succeeded—causing **data loss** if the app crashes mid-batch.
+- **Production Standard:** Set `enable-auto-commit: false`, use `AckMode.MANUAL_IMMEDIATE` (for critical services) or `AckMode.BATCH` (for high-throughput logs), call `ack.acknowledge()` *after* DB/business logic succeeds, and always pair it with an **Idempotent Consumer** (e.g., `orderId:status` deduplication key in Redis/DB).
+
 ---
 
 ## 7. Quick CLI Reference (Docker Kafka)
