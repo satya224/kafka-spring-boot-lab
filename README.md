@@ -44,6 +44,15 @@ curl -X POST "http://localhost:8080/api/orders/ORD-1a2b3c4d/status?status=PREPAR
 curl -X POST "http://localhost:8080/api/orders/ORD-1a2b3c4d/status?status=DELIVERED"
 ```
 
+### Test Retries & Dead Letter Topic (Module 3)
+Send an order whose `item` contains `FAIL` (e.g. `"item": "FAIL Pizza"`) from Swagger UI or `curl`:
+```bash
+curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{"customerName":"Satya","restaurantName":"Pizza Hub","item":"FAIL Pizza","amount":299.00}'
+```
+Watch `notification-service` retry on `orders.created-retry-0` (2s) and `orders.created-retry-1` (4s), then route the failed event to `orders.created-dlt` (`@DltHandler`).
+
 ### Test Consumer Group Scaling (Optional)
 Run a 2nd `notification-service` instance on port `8082`:
 ```bash
