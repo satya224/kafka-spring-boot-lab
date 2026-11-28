@@ -138,6 +138,13 @@ spring:
 - **Kafka:** High-throughput event streaming, event replay (retention), log aggregation, multiple independent consumer groups.
 - **RabbitMQ:** Complex routing (exchanges/queues), per-message TTL/priority queues, traditional task queues where messages are deleted once acked.
 
+**Q7. Blocking Retry (`DefaultErrorHandler`) vs Non-Blocking Retry (`@RetryableTopic`)?**
+- **Blocking Retry (`DefaultErrorHandler`):** Retries in-memory on the same consumer thread before committing the offset, then sends to DLT. Best for **millisecond retries** or when **strict per-key ordering** cannot be broken (e.g., banking/wallet ledgers). Risk: pauses the partition during backoff.
+- **Non-Blocking Retry (`@RetryableTopic` + `@DltHandler`):** Industry standard (used by Uber, Zomato, Netflix) for **seconds/minutes backoff** (e.g., downstream SMS/Payment API down). The consumer acts as an internal **producer** to forward failed records to `-retry-2000`, `-retry-4000`, and `-dlt` topics, and also **consumes** from those retry/DLT topics—keeping the main partition unblocked.
+
+**Q8. What is the main trade-off of Non-Blocking Retry Topics?**
+- **Per-key ordering can break during retries:** If `order-101 (CREATED)` fails and moves to `-retry-2000`, while `order-101 (PREPARING)` arrives on the main topic within those 2 seconds, `PREPARING` may be processed *before* `CREATED` succeeds on retry. Mitigate by checking entity state/version in the consumer or using Blocking Retry where strict order is mandatory.
+
 ---
 
 ## 7. Quick CLI Reference (Docker Kafka)
