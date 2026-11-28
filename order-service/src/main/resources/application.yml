@@ -15,3 +15,12 @@ app:
   kafka:
     topic:
       orders-created: orders.created
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.satya.kafka: INFO
+    org.apache.kafka: WARN

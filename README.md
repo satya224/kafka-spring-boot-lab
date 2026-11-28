@@ -29,7 +29,9 @@ cd notification-service && JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjd
 cd analytics-service && JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home ./mvnw spring-boot:run
 ```
 
-### Test Key-Based Ordering & Pub/Sub
+### Test via Swagger UI or curl
+
+Open **Swagger UI** at **`http://localhost:8080/swagger-ui.html`** to test `POST /api/orders` and `POST /api/orders/{orderId}/status` directly from the browser, or use `curl`:
 
 ```bash
 # Create an order (returns an orderId like ORD-1a2b3c4d)

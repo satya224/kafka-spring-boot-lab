@@ -19,3 +19,8 @@ app:
   kafka:
     topic:
       orders-created: orders.created
+
+logging:
+  level:
+    com.satya.kafka: INFO
+    org.apache.kafka: WARN
