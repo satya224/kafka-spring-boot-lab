@@ -180,6 +180,11 @@ spring:
   - Scale out more **containers/pods** for **CPU/memory-heavy** work (PDFs, ML, heavy transforms), always keeping `min >= 2` containers for High Availability.
 - **Scale on Consumer Lag, not CPU:** Use **KEDA** (Kubernetes) or **AWS CloudWatch Consumer Lag alarms** (ECS) to scale containers between `min=2` and `max = partitions / concurrency`.
 
+**Q16. How do you write integration tests for Spring Kafka (`@EmbeddedKafka` vs `Testcontainers`)?**
+- **`@EmbeddedKafka` (`spring-kafka-test`):** Starts a lightweight Kafka broker inside the **same JVM** during tests—fast (~2–4s) and requires **no Docker** (great for CI/CD). Override `spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}`.
+- **`Testcontainers` (`KafkaContainer`):** Runs a real Kafka broker inside Docker for 100% production parity (slower, requires Docker).
+- **Async Verification:** Never use `Thread.sleep()` (causes flaky tests). Use **`Awaitility`**, **`CountDownLatch`**, or Mockito **`verify(..., timeout(...))`** to assert asynchronous consumer/DLT execution.
+
 ---
 
 ## 7. Quick CLI Reference (Docker Kafka)

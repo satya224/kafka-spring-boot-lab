@@ -53,4 +53,8 @@ public class AnalyticsConsumer {
         // Commit offset only after business logic succeeds
         ack.acknowledge();
     }
+
+    public int getProcessedCount() {
+        return processedCount.get();
+    }
 }
