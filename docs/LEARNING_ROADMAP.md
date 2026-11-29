@@ -26,8 +26,9 @@ Track our hands-on progress from Kafka fundamentals to production-grade event-dr
 - [x] **Module 6 — Consumer Group Scaling & Rebalancing**
   - `spring.kafka.listener.concurrency: 3` configured in `analytics-service` (3 threads in 1 JVM for 3 partitions)
   - `CooperativeStickyAssignor` configured in `notification-service` for incremental rebalancing across multiple instances (`8081` & `8082`)
-- [ ] **Module 7 — Transactional Outbox Pattern & Exactly-Once Semantics (EOS)**
-  - Solving the DB + Kafka dual-write problem atomically (`outbox` table / Debezium CDC / Kafka Transactions)
+- [x] **Module 7 — Transactional Outbox Pattern & Exactly-Once Semantics (EOS)**
+  - `orders` + `outbox_events` tables (Spring Data JPA + H2) saved atomically in `@Transactional` `OrderService`
+  - `@Scheduled` `OutboxRelay` publishing `PENDING` events to Kafka and marking `SENT` + `GET /api/orders/outbox`
 - [ ] **Module 8 — Kafka Streams (Real-Time Stream Processing)**
   - Stateless & stateful transformations (`KStream`, `KTable`, windowed per-restaurant order/revenue aggregation)
 - [ ] **Module 9 — Schema Registry (Avro / Protobuf)**

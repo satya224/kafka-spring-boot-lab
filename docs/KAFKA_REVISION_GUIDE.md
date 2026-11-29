@@ -194,6 +194,14 @@ spring:
 - When the slow consumer finishes later and tries to `ack`, Kafka throws **`CommitFailedException`**. Meanwhile, the new consumer already picked up that offset—causing a **Zombie Consumer** duplicate!
 - **Fix:** Lower **`max.poll.records`** (e.g., `500` → `50`) rather than blindly raising `max.poll.interval.ms` (which delays real hang detection), enforce strict HTTP/DB timeouts, and protect non-idempotent side effects (OTP/Email/DB) with DB unique constraints or Redis `SETNX`.
 
+**Q19. What is the Dual-Write Problem, and how does the Transactional Outbox Pattern solve it?**
+- **Dual-Write Problem:** Saving to a DB and calling `kafkaTemplate.send()` cannot share one ACID `@Transactional`. If DB commits and Kafka fails (or `send()` is async), events are lost; if Kafka succeeds and DB rolls back, downstream services get "ghost events."
+- **Transactional Outbox Pattern:** Inside a single `@Transactional` DB transaction, save both the business entity (`orders`) and an event row (`outbox_events` with `status = PENDING`). Both commit or roll back together atomically.
+
+**Q20. How does the Outbox Relay publish events, and why is it safe if it crashes mid-way?**
+- **Outbox Relay:** Either a `@Scheduled` poller (reads `PENDING` rows, publishes synchronously to Kafka, marks `SENT`) or **Debezium CDC** (streams DB transaction logs directly to Kafka).
+- **Crash Safety:** If the relay publishes to Kafka and crashes before marking `SENT`, on restart it republishes the same event (**At-Least-Once**). Downstream **Idempotent Consumers** safely skip the duplicate!
+
 ---
 
 ## 7. Quick CLI Reference (Docker Kafka)
